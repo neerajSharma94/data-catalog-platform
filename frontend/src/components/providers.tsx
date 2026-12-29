@@ -1,12 +1,18 @@
 "use client";
 
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Toaster, toast } from "sonner";
 
 import { ApiError } from "@/lib/api";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
+
+// Only the static demo build (NEXT_PUBLIC_DEMO=1) shows the "Live demo" bar; in other builds
+// this is a constant and the demo code is left out of the bundle.
+const DemoBanner =
+  process.env.NEXT_PUBLIC_DEMO === "1" ? dynamic(() => import("@/demo/demo-banner").then((m) => m.DemoBanner)) : null;
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -31,7 +37,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {DemoBanner && <DemoBanner />}
+          {children}
+        </AuthProvider>
         <ThemedToaster />
       </ThemeProvider>
     </QueryClientProvider>

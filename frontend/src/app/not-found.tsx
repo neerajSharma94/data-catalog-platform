@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-export default function NotFound() {
-  return (
+export default async function NotFound() {
+  const page = (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg px-6 text-center">
       <p className="font-mono text-sm text-muted">404</p>
       <h1 className="text-2xl font-semibold text-fg">Page not found</h1>
@@ -14,4 +14,10 @@ export default function NotFound() {
       </Link>
     </main>
   );
+  if (process.env.NEXT_PUBLIC_DEMO === "1") {
+    // Static demo: datasets and dashboards created in the browser have no exported page.
+    const { DemoRouteFallback } = await import("@/demo/route-fallback");
+    return <DemoRouteFallback notFound={page} />;
+  }
+  return page;
 }

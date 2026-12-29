@@ -12,7 +12,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:demo": "NEXT_PUBLIC_DEMO=1 next build && node scripts/finish-demo.mjs",
+    "serve:demo": "node scripts/serve-demo.mjs 3102",
+    "e2e:demo": "playwright test -c playwright.demo.config.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",

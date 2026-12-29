@@ -144,4 +144,4 @@ def test_highlight_prefixes_escapes_html() -> None:
 
 def test_strip_markdown() -> None:
     md = "# Title\n\nSome **bold** and `code_name`.\n\n| a | b |\n| --- | --- |\n- item\n```sql\nselect 1\n```"
-    assert strip_markdown(md) == "Title Some bold and code_name. a b item"
+    assert strip_markdown(md) == "Title: Some bold and code_name. a b item"

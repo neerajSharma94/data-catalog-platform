@@ -51,7 +51,7 @@ def test_top_level_field_changes_are_reported() -> None:
     changes = diff_snapshots(snap(), snap(title="Orders v2", tags=["a", "b"]))
     assert {"field": "title", "old": "Orders", "new": "Orders v2"} in changes
     assert {"field": "tags", "old": ["a"], "new": ["a", "b"]} in changes
-    assert summarise(changes) == "Updated tags, title"
+    assert summarise(changes) == "Changed tags and title"
 
 
 def test_column_add_remove_and_modify() -> None:
@@ -78,7 +78,7 @@ def test_column_add_remove_and_modify() -> None:
     added = next(c for c in changes if c["field"] == "columns.total")
     assert added["old"] is None and added["new"]["data_type"] == "numeric"
     # Columns sort after top-level fields; summary counts column changes.
-    assert summarise(changes) == "Updated 3 column changes"
+    assert summarise(changes) == "Changed 3 columns"
 
 
 def test_summary_mentions_fields_and_column_count() -> None:
@@ -86,7 +86,7 @@ def test_summary_mentions_fields_and_column_count() -> None:
         {"field": "title", "old": 1, "new": 2},
         {"field": "columns.x", "old": None, "new": {}},
     ]
-    assert summarise(changes) == "Updated title, 1 column change"
+    assert summarise(changes) == "Changed title and 1 column"
 
 
 NOW = datetime(2026, 6, 1, 12, tzinfo=UTC)

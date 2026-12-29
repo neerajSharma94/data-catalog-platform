@@ -48,12 +48,19 @@ def detect_pii(column_name: str) -> str | None:
     return None
 
 
+ACRONYMS = {"id", "sla", "api", "ltv", "kpi", "ml", "utm", "sku", "gmv", "nps", "csat", "etl"}
+
+
+def _word(word: str) -> str:
+    return word.upper() if word.lower() in ACRONYMS else word.capitalize()
+
+
 def humanise(identifier: str) -> str:
-    words = re.split(r"[_\-\s]+", identifier)
+    words = [w for w in re.split(r"[_\-\s]+", identifier) if w]
     prefixes = {"fct": "Fact:", "dim": "Dimension:", "stg": "Staging:", "agg": "Aggregate:"}
     if words and words[0] in prefixes:
-        return f"{prefixes[words[0]]} {' '.join(w.capitalize() for w in words[1:])}"
-    return " ".join(w.capitalize() for w in words if w)
+        return f"{prefixes[words[0]]} {' '.join(_word(w) for w in words[1:])}"
+    return " ".join(_word(w) for w in words)
 
 
 @dataclass

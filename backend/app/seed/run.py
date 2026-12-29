@@ -69,11 +69,49 @@ FREQ_LAG_HOURS: dict[str, tuple[float, float]] = {
 }
 
 
+COLUMN_HINTS: list[tuple[str, str]] = [
+    ("email", "Email address. Personal data: restricted."),
+    ("phone", "Phone number in E.164 format. Personal data: restricted."),
+    ("first_name", "Given name. Personal data: restricted."),
+    ("last_name", "Family name. Personal data: restricted."),
+    ("date_of_birth", "Date of birth. Personal data: restricted."),
+    ("address", "Postal address line. Personal data: restricted."),
+    ("currency", "ISO 4217 currency code."),
+    ("country", "ISO 3166-1 alpha-2 country code."),
+    ("status", "Lifecycle status; see the dataset description for allowed values."),
+    ("created_at", "When the record was created (UTC)."),
+    ("updated_at", "When the record was last modified (UTC)."),
+]
+
+
+def describe_column(name: str) -> str:
+    """Plausible column descriptions for seed data that lacks an explicit one."""
+    for key, hint in COLUMN_HINTS:
+        if name == key or name.endswith(f"_{key}"):
+            return hint
+    words = name.replace("_", " ")
+    if name.endswith("_id"):
+        return f"Identifier of the {words[:-3]}."
+    if name.endswith("_at"):
+        return f"{words[:-3].capitalize()} timestamp (UTC)."
+    if name.endswith(("_date", "_day")):
+        return f"{words.capitalize()} (calendar date)."
+    if name.startswith(("is_", "has_")):
+        return f"Flag: {words.split(' ', 1)[1]}."
+    if name.endswith(("_amount", "_value", "_revenue", "_cost")):
+        return f"{words.capitalize()}, in the reporting currency."
+    if name.endswith(("_count", "_qty", "_quantity")):
+        return f"{words.capitalize()}."
+    if name.endswith(("_pct", "_rate")):
+        return f"{words.capitalize()} as a fraction between 0 and 1."
+    return ""
+
+
 def parse_column(raw: str) -> ColumnIn:
     parts = raw.split(":", 3)
     name, dtype = parts[0], parts[1]
     flags = parts[2].split(",") if len(parts) > 2 and parts[2] else []
-    desc = parts[3] if len(parts) > 3 else ""
+    desc = parts[3] if len(parts) > 3 else describe_column(name)
     pii = next((f.split("=", 1)[1] for f in flags if f.startswith("pii=")), None)
     return ColumnIn(
         name=name,
@@ -268,9 +306,18 @@ async def seed_history(
 ) -> None:
     editors = [u for u in users.values() if u.role in (Role.STEWARD, Role.ADMIN)]
     keys = [k for k in datasets if not k.split(".")[1].startswith("stg_")]
-    for key in RNG.sample(keys, 45):
+    # Flagship datasets always get a rich, deterministic history for the demo.
+    featured = [k for k in ("sales.fct_orders", "sales.dim_customers") if k in datasets]
+    plan: list[tuple[str, list[dict[str, Any]]]] = [
+        (k, [EDITS[4], EDITS[0], EDITS[3]]) for k in featured
+    ]
+    plan += [
+        (k, RNG.sample(EDITS, RNG.randint(1, 3)))
+        for k in RNG.sample([k for k in keys if k not in featured], 45)
+    ]
+    for key, edits in plan:
         ds = datasets[key]
-        for edit in RNG.sample(EDITS, RNG.randint(1, 3)):
+        for edit in edits:
             actor = RNG.choice(editors)
             fields: dict[str, Any] = {}
             columns = None

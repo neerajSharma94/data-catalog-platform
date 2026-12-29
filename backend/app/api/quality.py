@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Response
@@ -196,9 +196,7 @@ async def quality_overview(
             await session.execute(
                 select(Dataset.quality_status, func.count()).group_by(Dataset.quality_status)
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     failing = (
         await session.execute(
@@ -210,9 +208,22 @@ async def quality_overview(
         )
     ).all()
     checks_total = await session.scalar(select(func.count()).select_from(QualityCheck)) or 0
+    day = func.date_trunc("day", QualityCheckRun.ran_at).label("day")
+    runs = await session.execute(
+        select(day, QualityCheckRun.status, func.count())
+        .where(QualityCheckRun.ran_at >= datetime.now(UTC) - timedelta(days=30))
+        .group_by(day, QualityCheckRun.status)
+        .order_by(day)
+    )
+    daily: dict[str, dict[str, Any]] = {}
+    for bucket, run_status, count in runs:
+        key = bucket.date().isoformat()
+        entry = daily.setdefault(key, {"date": key, **{s.value: 0 for s in CheckStatus}})
+        entry[run_status.value] += count
     return {
         "datasets_by_status": {s.value: int(by_status.get(s, 0)) for s in QualityStatus},
         "checks_total": checks_total,
+        "daily_runs": list(daily.values()),
         "attention": [
             {
                 "check_id": str(c.id),

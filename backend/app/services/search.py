@@ -571,7 +571,9 @@ _MD_PATTERNS = [
     (re.compile(r"`([^`]*)`"), r"\1"),
     (re.compile(r"!?\[([^\]]*)\]\([^)]*\)"), r"\1"),
     (re.compile(r"^\s*\|?\s*:?-{3,}.*$", re.MULTILINE), " "),
-    (re.compile(r"^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+", re.MULTILINE), ""),
+    # Headings become "Heading:" so snippets read as sentences, not run-on text.
+    (re.compile(r"^\s{0,3}#{1,6}\s+(.+?)[\s#]*$", re.MULTILINE), r"\1:"),
+    (re.compile(r"^\s{0,3}(>|[-*+]|\d+\.)\s+", re.MULTILINE), ""),
     (re.compile(r"\*{1,3}([^*]+)\*{1,3}"), r"\1"),
     (re.compile(r"\|"), " "),
     (re.compile(r"\s+"), " "),

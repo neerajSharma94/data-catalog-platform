@@ -86,14 +86,16 @@ def diff_snapshots(old: dict[str, Any], new: dict[str, Any]) -> list[dict[str, A
 
 
 def summarise(changes: list[dict[str, Any]]) -> str:
+    """Human summary such as "Changed tags and 2 columns"."""
     if not changes:
         return "No changes"
-    fields = sorted({c["field"].split(".")[0] for c in changes})
-    col_changes = sum(1 for c in changes if c["field"].startswith("columns."))
-    parts = [f for f in fields if f != "columns"]
-    if col_changes:
-        parts.append(f"{col_changes} column change{'s' if col_changes != 1 else ''}")
-    return "Updated " + ", ".join(parts)
+    parts = sorted({c["field"].split(".")[0] for c in changes} - {"columns"})
+    parts = [p.replace("_", " ") for p in parts]
+    touched = {c["field"].split(".")[1] for c in changes if c["field"].startswith("columns.")}
+    if touched:
+        parts.append(f"{len(touched)} column{'s' if len(touched) != 1 else ''}")
+    joined = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+    return f"Changed {joined}"
 
 
 def _apply_columns(dataset: Dataset, columns: list[ColumnIn]) -> None:

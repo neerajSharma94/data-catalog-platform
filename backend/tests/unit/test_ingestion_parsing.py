@@ -37,6 +37,8 @@ def test_humanise() -> None:
     assert humanise("fct_order_items") == "Fact: Order Items"
     assert humanise("stg_customers") == "Staging: Customers"
     assert humanise("daily-revenue") == "Daily Revenue"
+    assert humanise("ticket_sla") == "Ticket SLA"
+    assert humanise("customer_id") == "Customer ID"
 
 
 def test_manifest_csv_shorthand() -> None:

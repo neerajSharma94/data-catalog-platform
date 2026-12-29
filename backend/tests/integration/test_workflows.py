@@ -278,6 +278,8 @@ async def test_quality_checks_run_and_roll_up(
     overview = (await client.get("/api/quality/overview", headers=auth(viewer))).json()
     assert overview["datasets_by_status"]["failing"] == 1
     assert {a["name"] for a in overview["attention"]} == {"Volume", "Email nulls"}
+    today = overview["daily_runs"][-1]
+    assert today["fail"] + today["warn"] >= 2
 
     vol_id = next(c["id"] for c in checks if c["name"] == "Volume")
     await client.patch(

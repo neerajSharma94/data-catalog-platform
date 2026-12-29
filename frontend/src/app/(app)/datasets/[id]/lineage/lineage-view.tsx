@@ -2,14 +2,14 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 
 import { LineageExplorer } from "@/components/lineage/lineage-explorer";
 import { Skeleton } from "@/components/ui/primitives";
 import { useDataset } from "@/lib/queries";
+import { useRouteId } from "@/lib/route-id";
 
-export default function LineageFullscreenPage() {
-  const { id } = useParams<{ id: string }>();
+export function LineageFullscreenPage() {
+  const id = useRouteId();
   const { data } = useDataset(id);
   return (
     <div className="flex flex-col gap-3">

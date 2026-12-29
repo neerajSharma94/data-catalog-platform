@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Button, Card, EmptyState, Field, Input, Pagination, Select, Skeleton } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { BASE_PATH } from "@/lib/demo";
 import { cn, formatDateTime, humanize, timeAgo } from "@/lib/format";
 import { useApiMutation, useJob, useJobs, useSources, useTeams } from "@/lib/queries";
 import type { Job, JobDetail, JobStatus } from "@/lib/types";
@@ -316,7 +317,11 @@ function NewJobDialog({
           </label>
           <p className="text-xs text-muted">
             Not sure of the format?{" "}
-            <a href="/samples/manifest-example.json" download className="text-accent-text hover:underline">
+            <a
+              href={`${BASE_PATH}/samples/manifest-example.json`}
+              download
+              className="text-accent-text hover:underline"
+            >
               Download an example manifest
             </a>
             .

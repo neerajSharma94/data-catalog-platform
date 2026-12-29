@@ -2,7 +2,7 @@
 
 import { BadgeCheck, ChevronRight, Copy, KeyRound, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -20,13 +20,14 @@ import { ApiError, api } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import { qk, useApiMutation, useDataset } from "@/lib/queries";
 import { pushRecent } from "@/lib/recent";
+import { useRouteId } from "@/lib/route-id";
 import type { Dataset } from "@/lib/types";
 
 const TABS = ["overview", "schema", "lineage", "quality", "history", "access"] as const;
 type Tab = (typeof TABS)[number];
 
 function DatasetView() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRouteId();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -295,7 +296,7 @@ function EditDatasetDialog({ dataset, onClose }: { dataset: Dataset; onClose: ()
   );
 }
 
-export default function DatasetPage() {
+export function DatasetPage() {
   return (
     <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
       <DatasetView />

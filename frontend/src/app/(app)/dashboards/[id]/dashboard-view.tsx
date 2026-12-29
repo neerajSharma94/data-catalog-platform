@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import GridLayout, { useContainerWidth, verticalCompactor, type Layout } from "react-grid-layout";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import { Button, Card, EmptyState, Field, Input, Skeleton, Textarea } from "@/co
 import { api } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { qk, useApiMutation, useDashboard } from "@/lib/queries";
+import { useRouteId } from "@/lib/route-id";
 import type { Dashboard, LayoutItem, Tile } from "@/lib/types";
 
 const COLS = 12;
@@ -153,8 +154,8 @@ function SettingsDialog({ dashboard, onClose }: { dashboard: Dashboard; onClose:
   );
 }
 
-export default function DashboardPage() {
-  const { id } = useParams<{ id: string }>();
+export function DashboardPage() {
+  const id = useRouteId();
   const { data, isLoading, error } = useDashboard(id);
   const qc = useQueryClient();
   const { width, containerRef, mounted } = useContainerWidth();

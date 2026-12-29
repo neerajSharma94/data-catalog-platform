@@ -94,8 +94,10 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
               className={cn("flex cursor-pointer items-center gap-3 px-3 py-2", i === active && "bg-surface-2")}
             >
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
-                  <Highlight html={s.title_highlight ?? s.title} />
+                <p className="flex items-center gap-1.5 text-[13px] font-medium">
+                  <span className="truncate">
+                    <Highlight html={s.title_highlight ?? s.title} />
+                  </span>
                   {s.certified && <BadgeCheck className="size-3.5 shrink-0 text-accent-text" aria-label="Certified" />}
                 </p>
                 <p className="truncate font-mono text-[11px] text-muted">{s.urn}</p>

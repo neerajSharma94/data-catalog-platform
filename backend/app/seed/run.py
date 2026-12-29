@@ -925,6 +925,28 @@ async def seed_personal(session: AsyncSession, users: dict[str, User]) -> None:
     await session.flush()
 
 
+async def seed_all(session: AsyncSession) -> dict[str, int]:
+    """Write the whole demo catalogue into an empty database (without indexing it)."""
+    teams, users = await seed_people(session)
+    datasets = await seed_datasets(session, teams, users)
+    edges = await seed_lineage(session, datasets, users)
+    await seed_history(session, datasets, users)
+    meta = await seed_metrics(session, datasets)
+    checks = await seed_quality(session, datasets, meta, users)
+    await seed_access_requests(session, datasets, users)
+    await seed_dashboards(session, datasets, users)
+    await seed_personal(session, users)
+    # The full reindex that follows a seed covers everything the outbox would have done.
+    await session.execute(update(SearchOutbox).values(processed_at=NOW))
+    return {
+        "teams": len(teams),
+        "users": len(users),
+        "datasets": len(datasets),
+        "edges": edges,
+        "checks": checks,
+    }
+
+
 async def main(reset_first: bool) -> None:
     sm = get_sessionmaker()
     async with sm() as session:
@@ -934,21 +956,12 @@ async def main(reset_first: bool) -> None:
             return
         if reset_first:
             await reset(session)
-        teams, users = await seed_people(session)
-        datasets = await seed_datasets(session, teams, users)
-        edges = await seed_lineage(session, datasets, users)
-        await seed_history(session, datasets, users)
-        meta = await seed_metrics(session, datasets)
-        checks = await seed_quality(session, datasets, meta, users)
-        await seed_access_requests(session, datasets, users)
-        await seed_dashboards(session, datasets, users)
-        await seed_personal(session, users)
-        # The full reindex below covers everything the outbox would have done.
-        await session.execute(update(SearchOutbox).values(processed_at=NOW))
+        counts = await seed_all(session)
         await session.commit()
         print(
-            f"Seeded {len(teams)} teams, {len(users)} users, {len(datasets)} datasets, "
-            f"{edges} lineage edges, {checks} quality checks."
+            f"Seeded {counts['teams']} teams, {counts['users']} users, "
+            f"{counts['datasets']} datasets, {counts['edges']} lineage edges, "
+            f"{counts['checks']} quality checks."
         )
     client = search_service.get_client()
     try:

@@ -9,7 +9,7 @@ An internal data portal where teams register datasets, find them with faceted fu
 
 ![Lineage explorer with impact analysis](docs/screenshots/lineage-impact.png)
 
-<sub>Impact analysis on `sales.fct_orders`: every downstream dataset, the teams to notify and the dashboards that would break.</sub>
+<sub>Impact analysis on `sales.agg_daily_sales` (two hops): every downstream dataset, the teams to notify and the dashboards that would break.</sub>
 
 ## Contents
 
@@ -169,7 +169,7 @@ API_INTERNAL_URL=http://localhost:8100 npm run dev   # http://localhost:3100
 | ![Dashboard](docs/screenshots/dashboard.png) **Dashboards**: drag-and-resize tiles, personal layouts | ![Ingestion](docs/screenshots/ingestion.png) **Ingestion** jobs with progress and logs |
 | ![Access requests](docs/screenshots/access-requests.png) **Access requests** inbox | ![Data quality](docs/screenshots/quality.png) **Data quality** across the catalogue |
 | ![Command palette](docs/screenshots/command-palette.png) **⌘K command palette** | ![Admin](docs/screenshots/admin.png) **Admin**: roles, reindex, audit log |
-| ![Dark mode lineage](docs/screenshots/dark-lineage.png) **Dark mode** | <img src="docs/screenshots/mobile-dataset.png" alt="Mobile dataset page" width="200"> **Mobile** |
+| ![Dark mode](docs/screenshots/dark-dataset.png) **Dark mode** | <img src="docs/screenshots/mobile-dataset.png" alt="Mobile dataset page" width="200"> **Mobile** |
 
 ## Design decisions
 
@@ -229,7 +229,7 @@ These numbers were measured on a single developer laptop (Apple M5, 16 GB RAM) a
 
 | Suite | What it covers | Count |
 | --- | --- | --- |
-| Backend unit (`backend/tests/unit`) | Search query building, highlighting and Markdown stripping, permission rules, token handling, diffing and change summaries, freshness and quality-rule evaluation, manifest parsing | 62 |
+| Backend unit (`backend/tests/unit`) | Search query building, highlighting and Markdown stripping, permission rules, token handling, diffing and change summaries, freshness and quality-rule evaluation, manifest parsing | 64 |
 | Backend integration (`backend/tests/integration`) | Real Postgres, OpenSearch and Redis: migrations, auth (refresh rotation and reuse detection, rate limits), dataset CRUD with versioning and 409s, outbox → index sync, reindex, recursive lineage and impact, Postgres-scan ingestion, the access workflow and audit log, dashboards, quality runs, alerts | 41 |
 | Frontend component (`frontend/src/**/*.test.tsx`) | Vitest + Testing Library + MSW: API client (including single-flight refresh), search box suggestions, facets, highlight rendering, charts and their table view, lineage graph merge and visibility logic | 26 |
 | End to end (`frontend/e2e`) | Playwright against the full Docker stack: typo search → facet → dataset → lineage → impact; ⌘K palette; a steward registers and edits a dataset; viewer requests access and the steward approves; role guards; a dashboard is built and persists; a warehouse scan runs to success | 6 |

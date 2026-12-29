@@ -20,6 +20,13 @@ export class ApiError extends Error {
 
 type Listener = (token: string | null) => void;
 
+// The demo build (NEXT_PUBLIC_DEMO=1) answers API calls in the browser. The check is written
+// inline so the bundler can drop the demo code from normal builds.
+const transport: typeof fetch =
+  process.env.NEXT_PUBLIC_DEMO === "1"
+    ? async (input, init) => (await import("@/demo/server")).demoFetch(input, init)
+    : (input, init) => fetch(input, init);
+
 let accessToken: string | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
 const listeners = new Set<Listener>();
@@ -64,7 +71,7 @@ export async function refreshSession(): Promise<string | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const res = await fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin" });
+        const res = await transport("/api/auth/refresh", { method: "POST", credentials: "same-origin" });
         if (!res.ok) {
           setAccessToken(null);
           return null;
@@ -105,7 +112,7 @@ export function buildQuery(query: RequestOptions["query"]): string {
 export async function api<T>(path: string, options: RequestOptions = {}, retry = true): Promise<T> {
   const { body, query, headers, ...rest } = options;
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-  const res = await fetch(`/api${path}${buildQuery(query)}`, {
+  const res = await transport(`/api${path}${buildQuery(query)}`, {
     credentials: "same-origin",
     ...rest,
     headers: {

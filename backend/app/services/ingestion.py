@@ -27,14 +27,15 @@ from app.services import lineage as lineage_service
 
 log = structlog.get_logger(__name__)
 
+# Ordered: the first match wins, so specific patterns precede generic ones.
 PII_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"e[-_]?mail"), "contact"),
     (re.compile(r"phone|mobile|msisdn"), "contact"),
     (re.compile(r"(first|last|full|given|family)_?name|surname"), "identity"),
     (re.compile(r"ssn|national_id|passport|tax_id"), "government_id"),
     (re.compile(r"birth|dob\b"), "identity"),
-    (re.compile(r"address|street|postcode|zip_?code"), "location"),
     (re.compile(r"ip_addr|ip_address|device_id"), "online_identifier"),
+    (re.compile(r"address|street|postcode|zip_?code"), "location"),
     (re.compile(r"card_number|iban|account_number"), "financial"),
 ]
 

@@ -8,7 +8,6 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import ORJSONResponse
 from sqlalchemy import text
 
 from app.api import (
@@ -63,7 +62,6 @@ def create_app() -> FastAPI:
             "quality checks, dashboards and access workflow."
         ),
         lifespan=lifespan,
-        default_response_class=ORJSONResponse,
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",

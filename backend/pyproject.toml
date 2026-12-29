@@ -20,7 +20,6 @@ dependencies = [
     "pyjwt>=2.15",
     "pwdlib[argon2]>=0.4",
     "python-multipart>=0.0.20",
-    "orjson>=3.13",
     "structlog>=26.1",
 ]
 
@@ -65,7 +64,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "PLR", "ARG"]
+"tests/**" = ["S", "PLR", "ARG", "E501", "PT018", "PT022"]
 "app/seed/**" = ["S311", "PLR0915", "PLR0912", "E501", "C901", "PLR0914"]
 
 [tool.mypy]
@@ -86,4 +85,11 @@ asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 markers = ["integration: needs Postgres/OpenSearch/Redis"]
-filterwarnings = ["ignore::DeprecationWarning:opensearchpy.*"]
+filterwarnings = [
+    "ignore::DeprecationWarning:opensearchpy.*",
+    "ignore:enable_cleanup_closed ignored:DeprecationWarning",
+]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
+known-first-party = ["app", "tests"]

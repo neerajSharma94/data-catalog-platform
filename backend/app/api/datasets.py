@@ -137,7 +137,7 @@ async def create_dataset(
     dataset = await svc.create_dataset(session, user, body)
     await session.commit()
     await queue.kick_indexer()
-    dataset = await svc.get_dataset_or_404(session, dataset.id)
+    await session.refresh(dataset)
     return await to_out(session, dataset, user)
 
 

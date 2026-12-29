@@ -83,8 +83,17 @@ function ToggleButton({
   );
 }
 
+/** "warehouse.sales.fct_orders" -> ["warehouse", "sales.fct_orders"]. */
+export function splitUrn(urn: string): [string, string] {
+  const i = urn.indexOf(".");
+  return i > 0 ? [urn.slice(0, i), urn.slice(i + 1)] : ["", urn];
+}
+
 function DatasetNodeImpl({ data, selected }: NodeProps<DatasetFlowNode>) {
   const d = data.dataset;
+  // The source system prefix ("warehouse.") is in the tooltip and the side panel; dropping it
+  // here lets "schema.table" fit without truncating mid-word.
+  const [, name] = splitUrn(d.urn);
   return (
     <div
       style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
@@ -106,12 +115,12 @@ function DatasetNodeImpl({ data, selected }: NodeProps<DatasetFlowNode>) {
         {d.has_pii && <ShieldAlert className="size-3.5 shrink-0 text-critical-text" aria-label="Contains PII" />}
       </div>
       <p className="mt-0.5 truncate font-mono text-[10.5px] text-muted" title={d.urn}>
-        {d.urn}
+        {name}
       </p>
       <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
         <span className={cn("size-1.5 rounded-full", QUALITY_DOT[d.quality_status])} aria-hidden />
         <span className="sr-only">{QUALITY_LABEL[d.quality_status]}</span>
-        <span className="truncate">{d.owner_team}</span>
+        <span className="min-w-0 truncate">{d.owner_team}</span>
         {data.emphasis === "impacted" && data.impactDepth !== undefined && (
           <span className="ml-auto shrink-0 rounded bg-critical-soft px-1 text-[10px] font-medium text-critical-text">
             {data.impactColumns?.length ? data.impactColumns.slice(0, 2).join(", ") : `hop ${data.impactDepth}`}

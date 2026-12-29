@@ -14,7 +14,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Crosshair, ExternalLink, Maximize2, RotateCcw, X, Zap } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BarList } from "@/components/charts/figures";
 import { CertifiedBadge, PiiBadge, QualityBadge } from "@/components/ui/badges";
@@ -26,19 +26,12 @@ import { useTheme } from "@/lib/theme";
 import type { ImpactReport, LineageEdge, LineageGraph } from "@/lib/types";
 
 import { DatasetNode, type DatasetFlowNode } from "./dataset-node";
-import {
-  NODE_HEIGHT,
-  NODE_WIDTH,
-  countEdges,
-  layout,
-  mergeGraphs,
-  visibleSet,
-  type Direction,
-  type Toggles,
-} from "./layout";
+import { NODE_HEIGHT, countEdges, layout, mergeGraphs, visibleSet, type Direction, type Toggles } from "./layout";
 
 const nodeTypes = { dataset: DatasetNode };
 const MIN_FIT_ZOOM = 0.65;
+// Leave room for the toolbar overlay at the top and the zoom controls at the bottom.
+const FIT_PADDING = { x: "40px", top: "72px", bottom: "48px" } as const;
 
 type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | null;
 
@@ -69,7 +62,8 @@ function Explorer({ datasetId, columns, height = "640px", fullscreenHref }: Line
   const [impactColumn, setImpactColumn] = useState<string>("");
   const impact = useImpact(datasetId, impactColumn || null, impactOn);
   const qc = useQueryClient();
-  const { fitView, getZoom, setCenter } = useReactFlow();
+  const { fitView, getZoom, getViewport, setCenter } = useReactFlow();
+  const canvasRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
 
   const changeDepth = (d: number) => {
@@ -164,29 +158,36 @@ function Explorer({ datasetId, columns, height = "640px", fullscreenHref }: Line
     return { nodes, edges, hiddenTotal };
   }, [graph, toggles, impactSets, selection, onToggle]);
 
-  // Re-fit when the set of visible nodes changes (not on selection).
-  const visibleKey = nodes
-    .map((n) => n.id)
-    .sort()
-    .join(",");
-  const rootPos = nodes.find((n) => n.data.isRoot)?.position;
-  const rootX = rootPos?.x;
-  const rootY = rootPos?.y;
-  useEffect(() => {
-    if (!visibleKey) return;
-    const t = setTimeout(async () => {
-      await fitView({ padding: 0.12, duration: 0, maxZoom: 1.1, minZoom: MIN_FIT_ZOOM });
-      // Too big to fit at a readable zoom: keep the root dataset in the middle instead.
-      if (rootX !== undefined && rootY !== undefined && getZoom() <= MIN_FIT_ZOOM + 0.01) {
-        await setCenter(rootX + NODE_WIDTH / 2, rootY + NODE_HEIGHT / 2, { zoom: MIN_FIT_ZOOM });
-      }
-    }, 40);
-    return () => clearTimeout(t);
-  }, [visibleKey, rootX, rootY, fitView, getZoom, setCenter]);
-
   const selectedNode = selection?.kind === "node" ? graph?.nodes.get(selection.id) : undefined;
   const selectedEdge = selection?.kind === "edge" ? graph?.edges.get(selection.id) : undefined;
   const panelOpen = impactOn || !!selectedNode || !!selectedEdge;
+
+  // Re-fit when the visible graph changes, when impact results arrive (fit to the root plus
+  // the impacted datasets), or when the side panel opens/closes (it takes width from the
+  // canvas). Selecting another node while the panel is open leaves the viewport alone.
+  const focusIds = nodes
+    .filter((n) => !impactSets || n.data.isRoot || n.data.emphasis === "impacted")
+    .map((n) => n.id)
+    .sort();
+  const focusKey = focusIds.join(",");
+  const root = nodes.find((n) => n.data.isRoot);
+  const rootCentre = root && !impactSets ? root.position.y + NODE_HEIGHT / 2 : undefined;
+  useEffect(() => {
+    if (!focusKey) return;
+    const ids = focusKey.split(",").map((id) => ({ id }));
+    // Wait a couple of frames so React Flow has measured a resized canvas.
+    const t = setTimeout(async () => {
+      await fitView({ nodes: ids, padding: FIT_PADDING, duration: 0, maxZoom: 1.1, minZoom: MIN_FIT_ZOOM });
+      // Too tall to fit at a readable zoom: keep the root dataset vertically centred
+      // (fitView alone centres the bounding box, which can push the root off screen).
+      if (rootCentre !== undefined && getZoom() <= MIN_FIT_ZOOM + 0.01) {
+        const { x, zoom } = getViewport();
+        const width = canvasRef.current?.clientWidth ?? 0;
+        await setCenter((width / 2 - x) / zoom, rootCentre, { zoom });
+      }
+    }, 80);
+    return () => clearTimeout(t);
+  }, [focusKey, panelOpen, rootCentre, fitView, getZoom, getViewport, setCenter]);
 
   if (error) {
     return <EmptyState title="Could not load lineage" description={(error as Error).message} />;
@@ -197,7 +198,7 @@ function Explorer({ datasetId, columns, height = "640px", fullscreenHref }: Line
       className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface lg:flex-row"
       style={{ height }}
     >
-      <div className="relative min-h-[420px] flex-1" data-testid="lineage-graph">
+      <div ref={canvasRef} className="relative min-h-[420px] min-w-0 flex-1" data-testid="lineage-graph">
         {isLoading || !graph ? (
           <Skeleton className="absolute inset-4" />
         ) : (

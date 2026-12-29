@@ -2,7 +2,7 @@ import dagre from "@dagrejs/dagre";
 
 import type { LineageEdge, LineageGraph, LineageNode } from "@/lib/types";
 
-export const NODE_WIDTH = 248;
+export const NODE_WIDTH = 280;
 export const NODE_HEIGHT = 76;
 
 export type Direction = "up" | "down";

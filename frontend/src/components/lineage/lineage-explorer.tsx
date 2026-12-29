@@ -26,9 +26,19 @@ import { useTheme } from "@/lib/theme";
 import type { ImpactReport, LineageEdge, LineageGraph } from "@/lib/types";
 
 import { DatasetNode, type DatasetFlowNode } from "./dataset-node";
-import { countEdges, layout, mergeGraphs, visibleSet, type Direction, type Toggles } from "./layout";
+import {
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  countEdges,
+  layout,
+  mergeGraphs,
+  visibleSet,
+  type Direction,
+  type Toggles,
+} from "./layout";
 
 const nodeTypes = { dataset: DatasetNode };
+const MIN_FIT_ZOOM = 0.65;
 
 type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | null;
 
@@ -59,7 +69,7 @@ function Explorer({ datasetId, columns, height = "640px", fullscreenHref }: Line
   const [impactColumn, setImpactColumn] = useState<string>("");
   const impact = useImpact(datasetId, impactColumn || null, impactOn);
   const qc = useQueryClient();
-  const { fitView } = useReactFlow();
+  const { fitView, getZoom, setCenter } = useReactFlow();
   const { theme } = useTheme();
 
   const changeDepth = (d: number) => {
@@ -159,11 +169,20 @@ function Explorer({ datasetId, columns, height = "640px", fullscreenHref }: Line
     .map((n) => n.id)
     .sort()
     .join(",");
+  const rootPos = nodes.find((n) => n.data.isRoot)?.position;
+  const rootX = rootPos?.x;
+  const rootY = rootPos?.y;
   useEffect(() => {
     if (!visibleKey) return;
-    const t = setTimeout(() => void fitView({ padding: 0.12, duration: 300, maxZoom: 1.1, minZoom: 0.65 }), 40);
+    const t = setTimeout(async () => {
+      await fitView({ padding: 0.12, duration: 0, maxZoom: 1.1, minZoom: MIN_FIT_ZOOM });
+      // Too big to fit at a readable zoom: keep the root dataset in the middle instead.
+      if (rootX !== undefined && rootY !== undefined && getZoom() <= MIN_FIT_ZOOM + 0.01) {
+        await setCenter(rootX + NODE_WIDTH / 2, rootY + NODE_HEIGHT / 2, { zoom: MIN_FIT_ZOOM });
+      }
+    }, 40);
     return () => clearTimeout(t);
-  }, [visibleKey, fitView]);
+  }, [visibleKey, rootX, rootY, fitView, getZoom, setCenter]);
 
   const selectedNode = selection?.kind === "node" ? graph?.nodes.get(selection.id) : undefined;
   const selectedEdge = selection?.kind === "edge" ? graph?.edges.get(selection.id) : undefined;

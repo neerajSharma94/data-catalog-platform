@@ -48,19 +48,39 @@ def detect_pii(column_name: str) -> str | None:
     return None
 
 
-ACRONYMS = {"id", "sla", "api", "ltv", "kpi", "ml", "utm", "sku", "gmv", "nps", "csat", "etl"}
+# Initialisms that should stay upper case in generated titles ("gl_entries" -> "GL Entries").
+ACRONYMS = {
+    *("id", "sla", "api", "etl", "sql", "url", "ip", "pii", "bi", "ml"),
+    *("kpi", "ltv", "utm", "sku", "gmv", "nps", "csat", "roi", "aov", "cac"),
+    *("mrr", "arr", "dau", "mau"),
+    *("crm", "dq", "fx", "gl", "ar", "ap", "vat", "aml", "kyc", "gdpr"),
+}
 
 
 def _word(word: str) -> str:
-    return word.upper() if word.lower() in ACRONYMS else word.capitalize()
+    lower = word.lower()
+    if lower in ACRONYMS:
+        return lower.upper()
+    # Plural initialisms: "kpis" -> "KPIs", "ids" -> "IDs".
+    if lower.endswith("s") and lower[:-1] in ACRONYMS and len(lower) > 2:
+        return lower[:-1].upper() + "s"
+    return word.capitalize()
+
+
+MINOR_WORDS = {"a", "an", "and", "by", "for", "in", "of", "or", "per", "the", "to", "vs"}
+PREFIXES = {"fct": "Fact:", "dim": "Dimension:", "stg": "Staging:", "agg": "Aggregate:"}
 
 
 def humanise(identifier: str) -> str:
+    """Turn a table name into a readable title: "stg_cost_by_team" -> "Staging: Cost by Team"."""
     words = [w for w in re.split(r"[_\-\s]+", identifier) if w]
-    prefixes = {"fct": "Fact:", "dim": "Dimension:", "stg": "Staging:", "agg": "Aggregate:"}
-    if words and words[0] in prefixes:
-        return f"{prefixes[words[0]]} {' '.join(_word(w) for w in words[1:])}"
-    return " ".join(_word(w) for w in words)
+    prefix = PREFIXES.get(words[0]) if words else None
+    if prefix:
+        words = words[1:]
+    titled = [
+        w.lower() if i > 0 and w.lower() in MINOR_WORDS else _word(w) for i, w in enumerate(words)
+    ]
+    return " ".join([prefix, *titled] if prefix else titled)
 
 
 @dataclass

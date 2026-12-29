@@ -39,6 +39,13 @@ def test_humanise() -> None:
     assert humanise("daily-revenue") == "Daily Revenue"
     assert humanise("ticket_sla") == "Ticket SLA"
     assert humanise("customer_id") == "Customer ID"
+    assert humanise("stg_gl_entries") == "Staging: GL Entries"
+    assert humanise("sales_kpis_weekly") == "Sales KPIs Weekly"
+    assert humanise("agg_channel_roi") == "Aggregate: Channel ROI"
+    assert humanise("gdpr_subject_requests") == "GDPR Subject Requests"
+    assert humanise("campaigns") == "Campaigns"
+    assert humanise("tax_liability_by_region") == "Tax Liability by Region"
+    assert humanise("voice_of_customer_topics") == "Voice of Customer Topics"
 
 
 def test_manifest_csv_shorthand() -> None:

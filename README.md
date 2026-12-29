@@ -2,6 +2,9 @@
 
 An internal data portal where teams register datasets, find them with faceted full-text search, follow lineage across the warehouse, see the blast radius of a change before making it, and build dashboards about the health of the data they own.
 
+**[Live demo](https://neerajsharma94.github.io/data-catalog-platform/)**: try it in the browser, no sign-up or backend needed ([what it simulates](#live-demo)).
+
+[![Live demo](https://img.shields.io/badge/live_demo-GitHub_Pages-2563eb)](https://neerajsharma94.github.io/data-catalog-platform/)
 [![CI](https://github.com/neerajSharma94/data-catalog-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/neerajSharma94/data-catalog-platform/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 ![Next.js](https://img.shields.io/badge/next.js-16-black)
@@ -13,6 +16,7 @@ An internal data portal where teams register datasets, find them with faceted fu
 
 ## Contents
 
+- [Live demo](#live-demo)
 - [Features](#features)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
@@ -20,6 +24,23 @@ An internal data portal where teams register datasets, find them with faceted fu
 - [Design decisions](#design-decisions)
 - [Testing](#testing)
 - [Project layout](#project-layout)
+
+## Live demo
+
+**https://neerajsharma94.github.io/data-catalog-platform/** is a static build of the same Next.js frontend with the API replaced by a mock backend that runs in your browser. You're signed in as a data steward straight away. The banner at the top lets you switch between viewer, steward and admin, and reset the demo data.
+
+**What the demo simulates.** The UI is the real app. The data is real too: `scripts/export-demo-fixture.sh` runs the actual seed script against a throwaway Postgres and exports it to JSON, so every dataset, edge, check run, dashboard, user and team matches what the full stack seeds. The backend is not real:
+
+| In the full stack | In the demo |
+| --- | --- |
+| FastAPI + Postgres | A fetch-level adapter (`frontend/src/demo`) that answers the same routes with the same JSON shapes and status codes. Permission rules, field-level diffs and change summaries, `409` version conflicts (also across two tabs), quality-rule evaluation and the access workflow are ports of the Python logic. |
+| OpenSearch | An in-memory index with the same fields, boosts, facets and highlighting. Scoring is BM25-like and fuzzy matching follows OpenSearch's `AUTO` rules, but rankings can differ slightly from the real engine. |
+| Recursive CTEs for lineage | Breadth-first traversal with the same depth and node caps, giving the same impact report (affected datasets, teams to notify, dashboards). |
+| arq worker | No background jobs. Saved-search alerts are evaluated when notifications are fetched. A Postgres scan replays a snapshot of a real scan of the sample warehouse. Manifests are parsed in the browser. Reindex is simulated. |
+| JWT + rotating refresh cookies | No auth. The persona switcher picks the user. |
+| Database | Your changes are kept in IndexedDB in your browser only. Nobody else sees them, and "Reset demo data" puts everything back. |
+
+To run the demo build locally: `cd frontend && npm run build:demo && npm run serve:demo`, then open http://localhost:3102/data-catalog-platform/. The normal `npm run build` contains none of the demo code.
 
 ## Features
 
@@ -232,6 +253,8 @@ These numbers were measured on a single developer laptop (Apple M5, 16 GB RAM) a
 | Backend unit (`backend/tests/unit`) | Search query building, highlighting and Markdown stripping, permission rules, token handling, diffing and change summaries, freshness and quality-rule evaluation, manifest parsing | 64 |
 | Backend integration (`backend/tests/integration`) | Real Postgres, OpenSearch and Redis: migrations, auth (refresh rotation and reuse detection, rate limits), dataset CRUD with versioning and 409s, outbox → index sync, reindex, recursive lineage and impact, Postgres-scan ingestion, the access workflow and audit log, dashboards, quality runs, alerts | 41 |
 | Frontend component (`frontend/src/**/*.test.tsx`) | Vitest + Testing Library + MSW: API client (including single-flight refresh), search box suggestions, facets, highlight rendering, charts and their table view, lineage graph merge and visibility logic | 26 |
+| Demo backend (`frontend/src/demo/*.test.ts`) | The in-browser mock API seeded from the fixture: auto sign-in, typo-tolerant search and suggestions, impact analysis, versioned edits with `409`s, role checks | 6 |
+| Demo smoke (`frontend/e2e-demo`) | Playwright against the static export served under the Pages base path: search, dataset page, lineage + impact, edit + history, two-tab conflict, dashboards, quality, access requests, palette, persona switcher and reset, deep-link reloads | 5 |
 | End to end (`frontend/e2e`) | Playwright against the full Docker stack: typo search → facet → dataset → lineage → impact; ⌘K palette; a steward registers and edits a dataset; viewer requests access and the steward approves; role guards; a dashboard is built and persists; a warehouse scan runs to success | 6 |
 
 ```bash
@@ -243,12 +266,18 @@ cd frontend && npm run lint && npm run typecheck && npm test
 
 # end to end (needs the full stack running and seeded)
 cd frontend && npx playwright test
+
+# static demo smoke test
+cd frontend && npm run build:demo && npm run e2e:demo
 ```
 
-CI (`.github/workflows/ci.yml`) runs three jobs on every push:
+CI (`.github/workflows/ci.yml`) runs four jobs on every push:
 1. **Backend**: ruff lint and format check, mypy, then pytest against Postgres, OpenSearch and Redis service containers.
 2. **Frontend**: ESLint, Prettier, `tsc`, Vitest and `next build`.
-3. **End to end**: builds both Docker images, starts the whole stack, seeds it, runs Playwright and uploads the report.
+3. **Demo**: builds the static GitHub Pages export and runs the demo smoke test against it.
+4. **End to end**: builds both Docker images, starts the whole stack, seeds it, runs Playwright and uploads the report.
+
+`.github/workflows/pages.yml` builds the demo, smoke-tests it and deploys it to GitHub Pages on every push to `main`.
 
 ## Project layout
 
@@ -268,8 +297,11 @@ frontend/
   src/app/        Next.js routes (App Router)
   src/components/ UI by feature: search, lineage, datasets, dashboards, charts, shell, ui
   src/lib/        API client, query hooks, types, formatting
+  src/demo/       in-browser mock backend and fixture for the GitHub Pages demo
   e2e/            Playwright journeys
+  e2e-demo/       smoke test for the static demo
 infra/postgres/   init SQL for the sample warehouse used by ingestion
+scripts/          export-demo-fixture.sh: regenerates the demo fixture from the real seed
 ```
 
 ## License

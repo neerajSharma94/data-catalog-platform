@@ -20,7 +20,10 @@ test("search tolerates typos, filters by facet and opens a dataset's lineage", a
 
   // Open the canonical orders fact via search.
   await page.goto("/search?q=orders%20fact");
-  await page.getByRole("link", { name: /Orders \(fact\)/ }).first().click();
+  await page
+    .getByRole("link", { name: /Orders \(fact\)/ })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Orders (fact)" })).toBeVisible();
 
   await page.getByRole("tab", { name: /Schema/ }).click();
@@ -42,6 +45,9 @@ test("command palette jumps to a dataset", async ({ page }) => {
   await login(page, "viewer");
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByPlaceholder("Search datasets or type a command…").fill("orders fact");
-  await page.getByRole("option", { name: /Orders \(fact\)/ }).first().click();
+  await page
+    .getByRole("option", { name: /Orders \(fact\)/ })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Orders (fact)" })).toBeVisible();
 });

@@ -24,7 +24,10 @@ test("create a dashboard and add chart and note tiles", async ({ page }) => {
   await page.getByRole("button", { name: "Add tile" }).click();
   await dialog.getByLabel("Title").fill("Orders volume");
   await dialog.getByPlaceholder(/Search datasets/).fill("orders fact");
-  await dialog.getByRole("button", { name: /Orders \(fact\)/ }).first().click();
+  await dialog
+    .getByRole("button", { name: /Orders \(fact\)/ })
+    .first()
+    .click();
   await dialog.getByRole("button", { name: "Add tile" }).click();
   const chart = page.getByTestId("dashboard-tile").filter({ hasText: "Orders volume" });
   await expect(chart.locator(".recharts-surface").first()).toBeVisible();

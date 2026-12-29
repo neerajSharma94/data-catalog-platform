@@ -172,7 +172,7 @@ export function MetricChart({
         minTickGap={28}
       />
       <YAxis
-        tickFormatter={tick}
+        tickFormatter={unit === "%" ? (v: number) => `${tick(v)}%` : tick}
         tick={{ fontSize: 11, fill: "var(--muted)" }}
         tickLine={false}
         axisLine={false}

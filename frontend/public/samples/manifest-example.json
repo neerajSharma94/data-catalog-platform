@@ -1,0 +1,38 @@
+[
+  {
+    "name": "fct_gift_card_redemptions",
+    "title": "Fact: Gift card redemptions",
+    "description": "One row per gift card redemption at checkout. Joined to orders by order_id.",
+    "domain": "sales",
+    "owner_team": "commerce-analytics",
+    "source_system": "warehouse",
+    "schema": "sales",
+    "tags": ["gift-cards", "revenue"],
+    "update_frequency": "daily",
+    "row_count": 184220,
+    "columns": [
+      { "name": "redemption_id", "type": "bigint", "description": "Surrogate key" },
+      { "name": "order_id", "type": "bigint", "description": "Order the card was applied to" },
+      { "name": "card_number", "type": "text", "description": "Masked gift card number" },
+      { "name": "amount", "type": "numeric(12,2)", "description": "Amount redeemed in GBP" },
+      { "name": "redeemed_at", "type": "timestamptz" }
+    ],
+    "upstream": ["warehouse.sales.fct_orders"]
+  },
+  {
+    "name": "agg_gift_card_liability_monthly",
+    "title": "Aggregate: Gift card liability (monthly)",
+    "description": "Outstanding gift card balance at month end, for finance reconciliation.",
+    "domain": "sales",
+    "owner_team": "commerce-analytics",
+    "source_system": "warehouse",
+    "schema": "sales",
+    "tags": ["gift-cards", "finance"],
+    "update_frequency": "monthly",
+    "columns": [
+      { "name": "month", "type": "date" },
+      { "name": "outstanding_balance", "type": "numeric(14,2)" }
+    ],
+    "upstream": ["warehouse.sales.fct_gift_card_redemptions"]
+  }
+]

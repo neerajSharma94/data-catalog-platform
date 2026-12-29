@@ -144,4 +144,37 @@ def test_highlight_prefixes_escapes_html() -> None:
 
 def test_strip_markdown() -> None:
     md = "# Title\n\nSome **bold** and `code_name`.\n\n| a | b |\n| --- | --- |\n- item\n```sql\nselect 1\n```"
-    assert strip_markdown(md) == "Title: Some bold and code_name. a b item"
+    assert strip_markdown(md) == "Title: Some bold and code_name. item."
+
+
+def test_strip_markdown_keeps_block_boundaries() -> None:
+    md = """A **unified profile** combining
+commerce and CRM signals
+
+### Sources
+| Signal | Source |
+| --- | :--- |
+| Orders & lifetime value | `sales.fct_orders` |
+| Open tickets | [tickets](https://example.com) |
+
+1. Revenue is recognised on shipment
+2. Refunds are _netted_ daily.
+
+> Contains direct identifiers;
+> request access through the catalogue
+"""
+    assert strip_markdown(md) == (
+        "A unified profile combining commerce and CRM signals. Sources: "
+        "Orders & lifetime value: sales.fct_orders. Open tickets: tickets. "
+        "Revenue is recognised on shipment. Refunds are netted daily. "
+        "Contains direct identifiers; request access through the catalogue."
+    )
+    assert "|" not in strip_markdown(md) and "#" not in strip_markdown(md)
+
+
+def test_strip_markdown_leaves_identifiers_alone() -> None:
+    md = "Flagged in `dim_customers.is_test_account`, see sales.fct_orders and **net_amount**."
+    assert (
+        strip_markdown(md)
+        == "Flagged in dim_customers.is_test_account, see sales.fct_orders and net_amount."
+    )

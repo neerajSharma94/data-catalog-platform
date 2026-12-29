@@ -566,23 +566,79 @@ def highlight_prefixes(value: str, tokens: list[str]) -> str:
     return "".join(out)
 
 
-_MD_PATTERNS = [
-    (re.compile(r"```.*?```", re.DOTALL), " "),
-    (re.compile(r"`([^`]*)`"), r"\1"),
+_INLINE_MD = [
     (re.compile(r"!?\[([^\]]*)\]\([^)]*\)"), r"\1"),
-    (re.compile(r"^\s*\|?\s*:?-{3,}.*$", re.MULTILINE), " "),
-    # Headings become "Heading:" so snippets read as sentences, not run-on text.
-    (re.compile(r"^\s{0,3}#{1,6}\s+(.+?)[\s#]*$", re.MULTILINE), r"\1:"),
-    (re.compile(r"^\s{0,3}(>|[-*+]|\d+\.)\s+", re.MULTILINE), ""),
-    (re.compile(r"\*{1,3}([^*]+)\*{1,3}"), r"\1"),
-    (re.compile(r"\|"), " "),
-    (re.compile(r"\s+"), " "),
+    (re.compile(r"\*{1,3}(\S(?:.*?\S)?)\*{1,3}"), r"\1"),
+    # Underscore emphasis only at word boundaries, so snake_case identifiers survive.
+    (re.compile(r"(?<!\w)_{1,3}(\S(?:.*?\S)?)_{1,3}(?!\w)"), r"\1"),
+    (re.compile(r"~~(.+?)~~"), r"\1"),
+    (re.compile(r"<[^>]+>"), ""),
 ]
+_CODE_SPAN = re.compile(r"(`[^`]*`)")
+_FENCE = re.compile(r"^\s*(```|~~~).*?^\s*\1\s*$", re.DOTALL | re.MULTILINE)
+_HEADING = re.compile(r"^#{1,6}\s+(.+?)[\s#]*$")
+_LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
+_QUOTE = re.compile(r"^>\s?")
+_TABLE_RULE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
+_HR = re.compile(r"^([-*_])(\s*\1){2,}$")
+
+
+def _inline(text: str) -> str:
+    parts = []
+    for segment in _CODE_SPAN.split(text):
+        if segment.startswith("`") and segment.endswith("`") and len(segment) > 1:
+            parts.append(segment[1:-1])  # code spans are kept verbatim
+            continue
+        plain = segment
+        for pattern, repl in _INLINE_MD:
+            plain = pattern.sub(repl, plain)
+        parts.append(plain)
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def _sentence(text: str) -> str:
+    return text if not text or text[-1] in ".!?:;" else f"{text}."
 
 
 def strip_markdown(text: str) -> str:
-    """Plain-text version of a markdown description for indexing and snippets."""
-    out = text
-    for pattern, repl in _MD_PATTERNS:
-        out = pattern.sub(repl, out)
-    return out.strip()
+    """Plain-text version of a markdown description for indexing and snippets.
+
+    Block structure is turned into punctuation so snippets read as prose: headings end
+    with a colon, list items and table rows become separate sentences ("Open tickets:
+    customer.fct_support_tickets."), table header rows are dropped and code blocks removed.
+    """
+    lines = _FENCE.sub("\n", text).splitlines()
+    blocks: list[str] = []
+    paragraph: list[str] = []
+
+    def flush() -> None:
+        if paragraph:
+            blocks.append(_sentence(_inline(" ".join(paragraph))))
+            paragraph.clear()
+
+    for i, raw in enumerate(lines):
+        line = _QUOTE.sub("", raw.strip()).strip()
+        if not line or _HR.match(line) or _TABLE_RULE.match(line):
+            flush()
+            continue
+        if line.startswith("|") or line.count("|") >= 2:
+            flush()
+            nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            if _TABLE_RULE.match(nxt):
+                continue  # header row: column names add nothing to a snippet
+            cells = [c for c in (_inline(c) for c in line.strip("|").split("|")) if c]
+            if cells:
+                row = cells[0] if len(cells) == 1 else f"{cells[0]}: {', '.join(cells[1:])}"
+                blocks.append(_sentence(row))
+            continue
+        if heading := _HEADING.match(line):
+            flush()
+            blocks.append(_inline(heading.group(1)).rstrip(":") + ":")
+            continue
+        if item := _LIST_ITEM.match(line):
+            flush()
+            blocks.append(_sentence(_inline(item.group(1))))
+            continue
+        paragraph.append(line)
+    flush()
+    return " ".join(b for b in blocks if b)
